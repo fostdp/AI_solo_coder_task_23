@@ -1,0 +1,1410 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>三维几何体体积演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .scene-container {
+            flex: 1;
+            position: relative;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .control-panel {
+            width: 400px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 30px;
+            overflow-y: auto;
+        }
+
+        h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #64b5f6, #ba68c8);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #9e9e9e;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .shape-section {
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: all 0.3s ease;
+        }
+
+        .shape-section:hover {
+            background: rgba(255, 255, 255, 0.06);
+            border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        .shape-section.active {
+            border-color: #64b5f6;
+            box-shadow: 0 0 20px rgba(100, 181, 246, 0.2);
+        }
+
+        .shape-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .shape-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .cube-icon {
+            background: linear-gradient(135deg, #64b5f6, #42a5f5);
+            color: white;
+        }
+
+        .sphere-icon {
+            background: linear-gradient(135deg, #ba68c8, #9c27b0);
+            color: white;
+        }
+
+        .cylinder-icon {
+            background: linear-gradient(135deg, #81c784, #66bb6a);
+            color: white;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        .control-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            font-size: 14px;
+            color: #b0b0b0;
+        }
+
+        .control-value {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 10px;
+            border-radius: 4px;
+            font-weight: 500;
+            color: #fff;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            -webkit-appearance: none;
+            appearance: none;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #64b5f6, #42a5f5);
+            border-radius: 50%;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(100, 181, 246, 0.4);
+        }
+
+        .slider::-webkit-slider-thumb:hover {
+            transform: scale(1.1);
+            box-shadow: 0 3px 12px rgba(100, 181, 246, 0.6);
+        }
+
+        .slider::-moz-range-thumb {
+            width: 18px;
+            height: 18px;
+            background: linear-gradient(135deg, #64b5f6, #42a5f5);
+            border-radius: 50%;
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(100, 181, 246, 0.4);
+        }
+
+        .volume-display {
+            background: rgba(100, 181, 246, 0.1);
+            border: 1px solid rgba(100, 181, 246, 0.3);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-top: 15px;
+        }
+
+        .volume-label {
+            font-size: 12px;
+            color: #9e9e9e;
+            margin-bottom: 4px;
+        }
+
+        .volume-value {
+            font-size: 24px;
+            font-weight: 600;
+            background: linear-gradient(90deg, #64b5f6, #4fc3f7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .volume-unit {
+            font-size: 14px;
+            color: #9e9e9e;
+        }
+
+        .tips {
+            margin-top: 30px;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 8px;
+            border-left: 3px solid #64b5f6;
+        }
+
+        .tips-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #64b5f6;
+            margin-bottom: 8px;
+        }
+
+        .tips-content {
+            font-size: 12px;
+            color: #9e9e9e;
+            line-height: 1.6;
+        }
+
+        .formula {
+            font-family: 'Times New Roman', serif;
+            font-style: italic;
+            color: #ba68c8;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .selected-shape-name {
+            font-weight: 600;
+            color: #64b5f6;
+        }
+
+        /* 模式切换按钮样式 */
+        .mode-toggle {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px 16px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            background: rgba(255, 255, 255, 0.03);
+            color: #b0b0b0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .mode-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        .mode-btn.active {
+            background: rgba(100, 181, 246, 0.2);
+            border-color: rgba(100, 181, 246, 0.5);
+            color: #64b5f6;
+        }
+
+        /* 新几何体图标样式 */
+        .cone-icon {
+            background: linear-gradient(135deg, #ffb74d, #ffa726);
+            color: white;
+        }
+
+        .torus-icon {
+            background: linear-gradient(135deg, #ef5350, #e53935);
+            color: white;
+        }
+
+        .tetrahedron-icon {
+            background: linear-gradient(135deg, #4db6ac, #26a69a);
+            color: white;
+        }
+
+        .octahedron-icon {
+            background: linear-gradient(135deg, #ce93d8, #ba68c8);
+            color: white;
+        }
+
+        /* 对比模式下的几何体选择器 */
+        .compare-selector {
+            display: none;
+            margin-bottom: 20px;
+        }
+
+        .compare-selector.visible {
+            display: block;
+        }
+
+        .compare-selector-title {
+            font-size: 13px;
+            color: #9e9e9e;
+            margin-bottom: 10px;
+        }
+
+        .shape-checkboxes {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .shape-checkbox {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 12px;
+        }
+
+        .shape-checkbox:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .shape-checkbox.selected {
+            background: rgba(100, 181, 246, 0.2);
+            border-color: rgba(100, 181, 246, 0.5);
+        }
+
+        .shape-checkbox input {
+            display: none;
+        }
+
+        /* 单物体模式下隐藏未选中的控制面板 */
+        .shape-section.hidden {
+            display: none;
+        }
+
+        /* 对比模式下的控制面板样式 */
+        .compare-mode .shape-section {
+            padding: 12px;
+            margin-bottom: 12px;
+        }
+
+        .compare-mode .shape-section .shape-title {
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .compare-mode .shape-section .shape-icon {
+            width: 28px;
+            height: 28px;
+            font-size: 12px;
+        }
+
+        .compare-mode .control-group {
+            margin-bottom: 8px;
+        }
+
+        .compare-mode .control-label {
+            font-size: 12px;
+            margin-bottom: 4px;
+        }
+
+        .compare-mode .volume-display {
+            padding: 8px 12px;
+            margin-top: 10px;
+        }
+
+        .compare-mode .volume-value {
+            font-size: 18px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="scene-container">
+            <canvas id="canvas"></canvas>
+        </div>
+        <div class="control-panel">
+            <h1>三维几何体体积演示</h1>
+            <p class="subtitle">调节滑块实时查看体积变化</p>
+
+            <!-- 模式切换按钮 -->
+            <div class="mode-toggle">
+                <button class="mode-btn active" id="single-mode-btn">单物体模式</button>
+                <button class="mode-btn" id="compare-mode-btn">对比模式</button>
+            </div>
+
+            <!-- 对比模式几何体选择器 -->
+            <div class="compare-selector" id="compare-selector">
+                <div class="compare-selector-title">选择要对比的几何体：</div>
+                <div class="shape-checkboxes">
+                    <label class="shape-checkbox selected" data-shape="cube">
+                        <input type="checkbox" checked>
+                        <span>立方体</span>
+                    </label>
+                    <label class="shape-checkbox selected" data-shape="sphere">
+                        <input type="checkbox" checked>
+                        <span>球体</span>
+                    </label>
+                    <label class="shape-checkbox selected" data-shape="cylinder">
+                        <input type="checkbox" checked>
+                        <span>圆柱体</span>
+                    </label>
+                    <label class="shape-checkbox" data-shape="cone">
+                        <input type="checkbox">
+                        <span>圆锥体</span>
+                    </label>
+                    <label class="shape-checkbox" data-shape="torus">
+                        <input type="checkbox">
+                        <span>圆环体</span>
+                    </label>
+                    <label class="shape-checkbox" data-shape="tetrahedron">
+                        <input type="checkbox">
+                        <span>四面体</span>
+                    </label>
+                    <label class="shape-checkbox" data-shape="octahedron">
+                        <input type="checkbox">
+                        <span>八面体</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- 立方体控制面板 -->
+            <div class="shape-section active" id="cube-section">
+                <div class="shape-title">
+                    <div class="shape-icon cube-icon">正</div>
+                    <span>立方体</span>
+                </div>
+                <p class="formula">V = a³</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>边长 (a)</span>
+                        <span class="control-value" id="cube-size-value">2.0</span>
+                    </div>
+                    <input type="range" class="slider" id="cube-size" min="1" max="5" step="0.1" value="2">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="cube-volume">8.00</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 球体控制面板 -->
+            <div class="shape-section" id="sphere-section">
+                <div class="shape-title">
+                    <div class="shape-icon sphere-icon">球</div>
+                    <span>球体</span>
+                </div>
+                <p class="formula">V = (4/3)πr³</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>半径 (r)</span>
+                        <span class="control-value" id="sphere-radius-value">1.5</span>
+                    </div>
+                    <input type="range" class="slider" id="sphere-radius" min="0.5" max="3" step="0.1" value="1.5">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="sphere-volume">14.14</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 圆柱体控制面板 -->
+            <div class="shape-section" id="cylinder-section">
+                <div class="shape-title">
+                    <div class="shape-icon cylinder-icon">柱</div>
+                    <span>圆柱体</span>
+                </div>
+                <p class="formula">V = πr²h</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>顶部半径 (r1)</span>
+                        <span class="control-value" id="cylinder-radius-top-value">1.2</span>
+                    </div>
+                    <input type="range" class="slider" id="cylinder-radius-top" min="0.5" max="3" step="0.1" value="1.2">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>底部半径 (r2)</span>
+                        <span class="control-value" id="cylinder-radius-bottom-value">1.2</span>
+                    </div>
+                    <input type="range" class="slider" id="cylinder-radius-bottom" min="0.5" max="3" step="0.1" value="1.2">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>高度 (h)</span>
+                        <span class="control-value" id="cylinder-height-value">3.0</span>
+                    </div>
+                    <input type="range" class="slider" id="cylinder-height" min="1" max="6" step="0.1" value="3">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="cylinder-volume">13.57</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 圆锥体控制面板 -->
+            <div class="shape-section" id="cone-section">
+                <div class="shape-title">
+                    <div class="shape-icon cone-icon">锥</div>
+                    <span>圆锥体</span>
+                </div>
+                <p class="formula">V = (1/3)πr²h</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>半径 (r)</span>
+                        <span class="control-value" id="cone-radius-value">1.5</span>
+                    </div>
+                    <input type="range" class="slider" id="cone-radius" min="0.5" max="3" step="0.1" value="1.5">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>高度 (h)</span>
+                        <span class="control-value" id="cone-height-value">3.0</span>
+                    </div>
+                    <input type="range" class="slider" id="cone-height" min="1" max="6" step="0.1" value="3">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="cone-volume">7.07</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 圆环体控制面板 -->
+            <div class="shape-section" id="torus-section">
+                <div class="shape-title">
+                    <div class="shape-icon torus-icon">环</div>
+                    <span>圆环体</span>
+                </div>
+                <p class="formula">V = 2π²Rr²</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>环半径 (R)</span>
+                        <span class="control-value" id="torus-radius-value">2.0</span>
+                    </div>
+                    <input type="range" class="slider" id="torus-radius" min="1" max="4" step="0.1" value="2">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>管半径 (r)</span>
+                        <span class="control-value" id="torus-tube-value">0.8</span>
+                    </div>
+                    <input type="range" class="slider" id="torus-tube" min="0.3" max="2" step="0.1" value="0.8">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="torus-volume">25.27</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 四面体控制面板 -->
+            <div class="shape-section" id="tetrahedron-section">
+                <div class="shape-title">
+                    <div class="shape-icon tetrahedron-icon">四</div>
+                    <span>四面体</span>
+                </div>
+                <p class="formula">V = (√2/12)a³</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>边长 (a)</span>
+                        <span class="control-value" id="tetrahedron-size-value">2.5</span>
+                    </div>
+                    <input type="range" class="slider" id="tetrahedron-size" min="1" max="5" step="0.1" value="2.5">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="tetrahedron-volume">1.84</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <!-- 八面体控制面板 -->
+            <div class="shape-section" id="octahedron-section">
+                <div class="shape-title">
+                    <div class="shape-icon octahedron-icon">八</div>
+                    <span>八面体</span>
+                </div>
+                <p class="formula">V = (√2/3)a³</p>
+                
+                <div class="control-group">
+                    <div class="control-label">
+                        <span>边长 (a)</span>
+                        <span class="control-value" id="octahedron-size-value">2.0</span>
+                    </div>
+                    <input type="range" class="slider" id="octahedron-size" min="1" max="5" step="0.1" value="2">
+                </div>
+
+                <div class="volume-display">
+                    <div class="volume-label">体积</div>
+                    <div class="volume-value" id="octahedron-volume">3.77</div>
+                    <span class="volume-unit">立方单位</span>
+                </div>
+            </div>
+
+            <div class="tips">
+                <div class="tips-title">操作提示</div>
+                <div class="tips-content">
+                    1. 拖动滑块调节几何体尺寸<br>
+                    2. 点击面板选中几何体进行聚焦<br>
+                    3. 拖拽3D场景可旋转视角<br>
+                    4. 滚轮缩放场景<br>
+                    5. 切换到对比模式可并排查看多个几何体
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 引入 Three.js 和 OrbitControls (使用 ES Modules) -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.158.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.158.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        // 导入 Three.js 和 OrbitControls
+        import * as THREE from 'three';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 节流函数
+        function throttle(func, limit) {
+            let inThrottle;
+            return function() {
+                const args = arguments;
+                const context = this;
+                if (!inThrottle) {
+                    func.apply(context, args);
+                    inThrottle = true;
+                    setTimeout(() => inThrottle = false, limit);
+                }
+            };
+        }
+
+        // 防抖函数
+        function debounce(func, wait) {
+            let timeout;
+            return function() {
+                const args = arguments;
+                const context = this;
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(context, args), wait);
+            };
+        }
+
+        // 几何体配置数据结构
+        const shapesConfig = {
+            cube: {
+                name: '立方体',
+                color: 0x64b5f6,
+                icon: '正',
+                iconClass: 'cube-icon',
+                formula: 'V = a³',
+                params: { size: 2 },
+                baseParams: { size: 1 },
+                usesScale: true,
+                needsRecreate: false,
+                createGeometry: function(params) {
+                    return new THREE.BoxGeometry(params.size, params.size, params.size);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.BoxGeometry(1, 1, 1);
+                },
+                calculateVolume: function(params) {
+                    return Math.pow(params.size, 3);
+                },
+                controls: [
+                    { name: 'size', label: '边长 (a)', min: 1, max: 5, step: 0.1 }
+                ]
+            },
+            sphere: {
+                name: '球体',
+                color: 0xba68c8,
+                icon: '球',
+                iconClass: 'sphere-icon',
+                formula: 'V = (4/3)πr³',
+                params: { radius: 1.5 },
+                baseParams: { radius: 1 },
+                usesScale: true,
+                needsRecreate: false,
+                createGeometry: function(params) {
+                    return new THREE.SphereGeometry(params.radius, 32, 32);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.SphereGeometry(1, 32, 32);
+                },
+                calculateVolume: function(params) {
+                    return (4/3) * Math.PI * Math.pow(params.radius, 3);
+                },
+                controls: [
+                    { name: 'radius', label: '半径 (r)', min: 0.5, max: 3, step: 0.1 }
+                ]
+            },
+            cylinder: {
+                name: '圆柱体',
+                color: 0x81c784,
+                icon: '柱',
+                iconClass: 'cylinder-icon',
+                formula: 'V = πr²h',
+                params: { radiusTop: 1.2, radiusBottom: 1.2, height: 3 },
+                baseParams: { radiusTop: 1, radiusBottom: 1, height: 1 },
+                usesScale: false,
+                needsRecreate: true,
+                createGeometry: function(params) {
+                    return new THREE.CylinderGeometry(params.radiusTop, params.radiusBottom, params.height, 32);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.CylinderGeometry(1, 1, 1, 32);
+                },
+                calculateVolume: function(params) {
+                    const r1 = params.radiusTop;
+                    const r2 = params.radiusBottom;
+                    const h = params.height;
+                    if (Math.abs(r1 - r2) < 0.001) {
+                        return Math.PI * Math.pow(r1, 2) * h;
+                    } else {
+                        return (1/3) * Math.PI * h * (Math.pow(r1, 2) + r1 * r2 + Math.pow(r2, 2));
+                    }
+                },
+                controls: [
+                    { name: 'radiusTop', label: '顶部半径 (r1)', min: 0.5, max: 3, step: 0.1 },
+                    { name: 'radiusBottom', label: '底部半径 (r2)', min: 0.5, max: 3, step: 0.1 },
+                    { name: 'height', label: '高度 (h)', min: 1, max: 6, step: 0.1 }
+                ]
+            },
+            cone: {
+                name: '圆锥体',
+                color: 0xffb74d,
+                icon: '锥',
+                iconClass: 'cone-icon',
+                formula: 'V = (1/3)πr²h',
+                params: { radius: 1.5, height: 3 },
+                baseParams: { radius: 1, height: 1 },
+                usesScale: false,
+                needsRecreate: true,
+                createGeometry: function(params) {
+                    return new THREE.ConeGeometry(params.radius, params.height, 32);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.ConeGeometry(1, 1, 32);
+                },
+                calculateVolume: function(params) {
+                    return (1/3) * Math.PI * Math.pow(params.radius, 2) * params.height;
+                },
+                controls: [
+                    { name: 'radius', label: '半径 (r)', min: 0.5, max: 3, step: 0.1 },
+                    { name: 'height', label: '高度 (h)', min: 1, max: 6, step: 0.1 }
+                ]
+            },
+            torus: {
+                name: '圆环体',
+                color: 0xef5350,
+                icon: '环',
+                iconClass: 'torus-icon',
+                formula: 'V = 2π²Rr²',
+                params: { radius: 2, tube: 0.8 },
+                baseParams: { radius: 1, tube: 0.5 },
+                usesScale: false,
+                needsRecreate: true,
+                createGeometry: function(params) {
+                    return new THREE.TorusGeometry(params.radius, params.tube, 16, 100);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.TorusGeometry(1, 0.5, 16, 100);
+                },
+                calculateVolume: function(params) {
+                    return 2 * Math.PI * Math.PI * params.radius * Math.pow(params.tube, 2);
+                },
+                controls: [
+                    { name: 'radius', label: '环半径 (R)', min: 1, max: 4, step: 0.1 },
+                    { name: 'tube', label: '管半径 (r)', min: 0.3, max: 2, step: 0.1 }
+                ]
+            },
+            tetrahedron: {
+                name: '四面体',
+                color: 0x4db6ac,
+                icon: '四',
+                iconClass: 'tetrahedron-icon',
+                formula: 'V = (√2/12)a³',
+                params: { size: 2.5 },
+                baseParams: { size: 1 },
+                usesScale: true,
+                needsRecreate: false,
+                createGeometry: function(params) {
+                    return new THREE.TetrahedronGeometry(params.size);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.TetrahedronGeometry(1);
+                },
+                calculateVolume: function(params) {
+                    return (Math.sqrt(2) / 12) * Math.pow(params.size, 3);
+                },
+                controls: [
+                    { name: 'size', label: '边长 (a)', min: 1, max: 5, step: 0.1 }
+                ]
+            },
+            octahedron: {
+                name: '八面体',
+                color: 0xce93d8,
+                icon: '八',
+                iconClass: 'octahedron-icon',
+                formula: 'V = (√2/3)a³',
+                params: { size: 2 },
+                baseParams: { size: 1 },
+                usesScale: true,
+                needsRecreate: false,
+                createGeometry: function(params) {
+                    return new THREE.OctahedronGeometry(params.size);
+                },
+                createBaseGeometry: function() {
+                    return new THREE.OctahedronGeometry(1);
+                },
+                calculateVolume: function(params) {
+                    return (Math.sqrt(2) / 3) * Math.pow(params.size, 3);
+                },
+                controls: [
+                    { name: 'size', label: '边长 (a)', min: 1, max: 5, step: 0.1 }
+                ]
+            }
+        };
+
+        // 视图状态管理
+        const viewState = {
+            mode: 'single', // 'single' 或 'compare'
+            selectedShape: 'cube',
+            compareShapes: ['cube', 'sphere', 'cylinder'], // 对比模式下显示的几何体
+            meshes: {} // 存储所有几何体mesh
+        };
+
+        // Three.js 场景设置
+        let scene, camera, renderer, controls;
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        // 对比模式下的布局配置
+        const compareLayout = {
+            // 网格布局配置
+            gridPositions: [
+                { x: -8, z: 0 },   // 左
+                { x: 8, z: 0 },    // 右
+                { x: 0, z: -10 },  // 后
+                { x: -8, z: -10 }, // 左后
+                { x: 8, z: -10 },  // 右后
+                { x: 0, z: 10 },   // 前
+                { x: -8, z: 10 },  // 左前
+                { x: 8, z: 10 }    // 右前
+            ],
+            // 最小间距（防止穿模）
+            minSpacing: 6,
+            // 相机位置
+            singleModeCamera: { x: 0, y: 15, z: 25 },
+            compareModeCamera: { x: 0, y: 25, z: 35 }
+        };
+
+        // 初始化场景
+        function init() {
+            // 创建场景
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+
+            // 创建相机
+            const canvas = document.getElementById('canvas');
+            camera = new THREE.PerspectiveCamera(
+                45,
+                canvas.clientWidth / canvas.clientHeight,
+                0.1,
+                1000
+            );
+            camera.position.set(compareLayout.singleModeCamera.x, compareLayout.singleModeCamera.y, compareLayout.singleModeCamera.z);
+            camera.lookAt(0, 0, 0);
+
+            // 创建渲染器
+            renderer = new THREE.WebGLRenderer({ 
+                canvas: canvas, 
+                antialias: true 
+            });
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            renderer.shadowMap.enabled = true;
+
+            // 添加控制器 - 使用 ES Modules 导入的 OrbitControls
+            controls = new OrbitControls(camera, renderer.domElement);
+            controls.enableDamping = true;
+            controls.dampingFactor = 0.05;
+            controls.minDistance = 10;
+            controls.maxDistance = 60;
+            controls.target.set(0, 0, 0);
+
+            // 添加灯光
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+            scene.add(ambientLight);
+
+            const directionalLight1 = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight1.position.set(5, 10, 7);
+            directionalLight1.castShadow = true;
+            scene.add(directionalLight1);
+
+            const directionalLight2 = new THREE.DirectionalLight(0x64b5f6, 0.3);
+            directionalLight2.position.set(-5, 5, -7);
+            scene.add(directionalLight2);
+
+            // 添加网格地面
+            const gridHelper = new THREE.GridHelper(60, 60, 0x444444, 0x222222);
+            gridHelper.position.y = -5;
+            scene.add(gridHelper);
+
+            // 创建所有几何体
+            createAllGeometries();
+
+            // 初始化UI状态
+            initUIState();
+
+            // 绑定事件
+            bindEvents();
+
+            // 开始动画循环
+            animate();
+        }
+
+        // 创建所有几何体
+        function createAllGeometries() {
+            Object.keys(shapesConfig).forEach((shapeType, index) => {
+                const config = shapesConfig[shapeType];
+                let geometry;
+                
+                if (config.usesScale) {
+                    geometry = config.createBaseGeometry();
+                } else {
+                    geometry = config.createGeometry(config.params);
+                }
+
+                const material = new THREE.MeshStandardMaterial({
+                    color: config.color,
+                    roughness: 0.3,
+                    metalness: 0.4,
+                    transparent: true,
+                    opacity: 0.9
+                });
+
+                const mesh = new THREE.Mesh(geometry, material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.userData = { type: shapeType };
+
+                // 初始位置（单物体模式位置）
+                mesh.position.set(0, 0, 0);
+
+                // 设置初始scale（如果使用scale模式）
+                if (config.usesScale) {
+                    // 对于使用scale的几何体，需要计算正确的缩放因子
+                    // 立方体、四面体、八面体：边长直接作为scale
+                    // 球体：半径直接作为scale
+                    if (shapeType === 'cube' || shapeType === 'tetrahedron' || shapeType === 'octahedron') {
+                        const size = config.params.size;
+                        mesh.scale.set(size, size, size);
+                    } else if (shapeType === 'sphere') {
+                        const radius = config.params.radius;
+                        mesh.scale.set(radius, radius, radius);
+                    }
+                }
+
+                viewState.meshes[shapeType] = mesh;
+                scene.add(mesh);
+            });
+
+            // 更新几何体位置（根据当前模式）
+            updateGeometryPositions();
+        }
+
+        // 更新几何体位置
+        function updateGeometryPositions() {
+            if (viewState.mode === 'single') {
+                // 单物体模式：只显示选中的几何体，其他隐藏
+                Object.keys(viewState.meshes).forEach(shapeType => {
+                    const mesh = viewState.meshes[shapeType];
+                    if (shapeType === viewState.selectedShape) {
+                        mesh.position.set(0, 0, 0);
+                        mesh.visible = true;
+                    } else {
+                        mesh.visible = false;
+                    }
+                });
+
+                // 重置相机到单物体模式位置
+                animateCameraToPosition(
+                    new THREE.Vector3(compareLayout.singleModeCamera.x, compareLayout.singleModeCamera.y, compareLayout.singleModeCamera.z),
+                    new THREE.Vector3(0, 0, 0)
+                );
+            } else {
+                // 对比模式：显示选中的几何体，按网格布局排列
+                const visibleShapes = viewState.compareShapes;
+                
+                // 首先隐藏所有几何体
+                Object.keys(viewState.meshes).forEach(shapeType => {
+                    viewState.meshes[shapeType].visible = false;
+                });
+
+                // 显示并排列选中的几何体
+                visibleShapes.forEach((shapeType, index) => {
+                    if (viewState.meshes[shapeType] && index < compareLayout.gridPositions.length) {
+                        const mesh = viewState.meshes[shapeType];
+                        const pos = compareLayout.gridPositions[index];
+                        
+                        // 计算动态间距，根据几何体大小防止穿模
+                        const config = shapesConfig[shapeType];
+                        let maxDimension = getShapeMaxDimension(shapeType);
+                        
+                        // 基础间距 + 动态调整
+                        const spacing = compareLayout.minSpacing + maxDimension * 0.5;
+                        
+                        mesh.position.set(pos.x * spacing / 8, 0, pos.z * spacing / 10);
+                        mesh.visible = true;
+                    }
+                });
+
+                // 调整相机位置以适应对比模式
+                const numShapes = visibleShapes.length;
+                const cameraDistance = Math.max(35, 25 + numShapes * 3);
+                animateCameraToPosition(
+                    new THREE.Vector3(0, compareLayout.compareModeCamera.y, cameraDistance),
+                    new THREE.Vector3(0, 0, 0)
+                );
+            }
+        }
+
+        // 获取几何体的最大尺寸（用于防止穿模）
+        function getShapeMaxDimension(shapeType) {
+            const config = shapesConfig[shapeType];
+            const params = config.params;
+            
+            switch (shapeType) {
+                case 'cube':
+                case 'tetrahedron':
+                case 'octahedron':
+                    return params.size;
+                case 'sphere':
+                    return params.radius * 2;
+                case 'cylinder':
+                case 'cone':
+                    return Math.max(params.radiusTop || params.radius, params.radiusBottom || params.radius, params.height);
+                case 'torus':
+                    return (params.radius + params.tube) * 2;
+                default:
+                    return 3;
+            }
+        }
+
+        // 初始化UI状态
+        function initUIState() {
+            // 初始隐藏非选中的控制面板
+            updateControlPanelsVisibility();
+
+            // 计算初始体积
+            Object.keys(shapesConfig).forEach(shapeType => {
+                updateVolumeDisplay(shapeType);
+            });
+        }
+
+        // 更新控制面板可见性
+        function updateControlPanelsVisibility() {
+            if (viewState.mode === 'single') {
+                // 单物体模式：只显示选中的控制面板
+                document.querySelectorAll('.shape-section').forEach(section => {
+                    const sectionShape = section.id.replace('-section', '');
+                    if (sectionShape === viewState.selectedShape) {
+                        section.classList.remove('hidden');
+                    } else {
+                        section.classList.add('hidden');
+                    }
+                });
+                // 移除compare-mode类
+                document.querySelector('.control-panel').classList.remove('compare-mode');
+            } else {
+                // 对比模式：显示所有选中的控制面板
+                document.querySelectorAll('.shape-section').forEach(section => {
+                    const sectionShape = section.id.replace('-section', '');
+                    if (viewState.compareShapes.includes(sectionShape)) {
+                        section.classList.remove('hidden');
+                    } else {
+                        section.classList.add('hidden');
+                    }
+                });
+                // 添加compare-mode类
+                document.querySelector('.control-panel').classList.add('compare-mode');
+            }
+        }
+
+        // 绑定事件
+        function bindEvents() {
+            // 窗口大小调整
+            window.addEventListener('resize', onWindowResize);
+
+            // 模式切换按钮
+            document.getElementById('single-mode-btn').addEventListener('click', () => {
+                setViewMode('single');
+            });
+
+            document.getElementById('compare-mode-btn').addEventListener('click', () => {
+                setViewMode('compare');
+            });
+
+            // 对比模式几何体选择器
+            document.querySelectorAll('.shape-checkbox').forEach(checkbox => {
+                checkbox.addEventListener('click', (e) => {
+                    const shapeType = checkbox.dataset.shape;
+                    toggleCompareShape(shapeType);
+                });
+            });
+
+            // 为所有几何体绑定滑块事件和面板点击事件
+            Object.keys(shapesConfig).forEach(shapeType => {
+                const config = shapesConfig[shapeType];
+                const section = document.getElementById(shapeType + '-section');
+
+                // 面板点击事件
+                if (section) {
+                    section.addEventListener('click', (e) => {
+                        // 如果点击的是滑块或其他交互元素，不触发选中
+                        if (e.target.classList.contains('slider') || e.target.tagName === 'INPUT') {
+                            return;
+                        }
+                        
+                        if (viewState.mode === 'single') {
+                            selectShape(shapeType);
+                        }
+                    });
+                }
+
+                // 滑块事件
+                config.controls.forEach(control => {
+                    const sliderId = shapeType + '-' + control.name;
+                    const slider = document.getElementById(sliderId);
+                    
+                    if (slider) {
+                        const updateFunc = throttle(() => {
+                            const value = parseFloat(slider.value);
+                            updateShapeParameter(shapeType, control.name, value);
+                        }, config.needsRecreate ? 50 : 16);
+
+                        slider.addEventListener('input', updateFunc);
+                    }
+                });
+            });
+
+            // 鼠标点击场景选中几何体
+            renderer.domElement.addEventListener('click', onSceneClick);
+        }
+
+        // 设置视图模式
+        function setViewMode(mode) {
+            if (viewState.mode === mode) return;
+
+            viewState.mode = mode;
+
+            // 更新按钮状态
+            document.getElementById('single-mode-btn').classList.toggle('active', mode === 'single');
+            document.getElementById('compare-mode-btn').classList.toggle('active', mode === 'compare');
+
+            // 显示/隐藏对比模式选择器
+            document.getElementById('compare-selector').classList.toggle('visible', mode === 'compare');
+
+            // 更新几何体位置和控制面板
+            updateGeometryPositions();
+            updateControlPanelsVisibility();
+        }
+
+        // 切换对比模式下的几何体显示
+        function toggleCompareShape(shapeType) {
+            const checkbox = document.querySelector('.shape-checkbox[data-shape="' + shapeType + '"]');
+            const index = viewState.compareShapes.indexOf(shapeType);
+
+            if (index > -1) {
+                // 取消选中
+                if (viewState.compareShapes.length > 1) {
+                    viewState.compareShapes.splice(index, 1);
+                    checkbox.classList.remove('selected');
+                    checkbox.querySelector('input').checked = false;
+                }
+            } else {
+                // 选中
+                viewState.compareShapes.push(shapeType);
+                checkbox.classList.add('selected');
+                checkbox.querySelector('input').checked = true;
+            }
+
+            // 更新几何体位置和控制面板
+            updateGeometryPositions();
+            updateControlPanelsVisibility();
+        }
+
+        // 更新几何体参数
+        function updateShapeParameter(shapeType, paramName, value) {
+            const config = shapesConfig[shapeType];
+            
+            // 更新参数值
+            config.params[paramName] = value;
+
+            // 更新UI显示值
+            const valueElement = document.getElementById(shapeType + '-' + paramName + '-value');
+            if (valueElement) {
+                valueElement.textContent = value.toFixed(1);
+            }
+
+            // 更新几何体
+            const mesh = viewState.meshes[shapeType];
+            if (mesh) {
+                if (config.usesScale) {
+                    // 使用scale缩放
+                    if (shapeType === 'cube' || shapeType === 'tetrahedron' || shapeType === 'octahedron') {
+                        const size = config.params.size;
+                        mesh.scale.set(size, size, size);
+                    } else if (shapeType === 'sphere') {
+                        const radius = config.params.radius;
+                        mesh.scale.set(radius, radius, radius);
+                    }
+                } else {
+                    // 需要重新创建几何体
+                    const oldMesh = mesh;
+                    const newGeometry = config.createGeometry(config.params);
+                    
+                    viewState.meshes[shapeType] = new THREE.Mesh(newGeometry, oldMesh.material);
+                    const newMesh = viewState.meshes[shapeType];
+                    
+                    newMesh.position.copy(oldMesh.position);
+                    newMesh.rotation.copy(oldMesh.rotation);
+                    newMesh.castShadow = true;
+                    newMesh.receiveShadow = true;
+                    newMesh.userData = { type: shapeType };
+
+                    scene.remove(oldMesh);
+                    scene.add(newMesh);
+                }
+            }
+
+            // 更新体积显示
+            updateVolumeDisplay(shapeType);
+        }
+
+        // 更新体积显示
+        function updateVolumeDisplay(shapeType) {
+            const config = shapesConfig[shapeType];
+            const volume = config.calculateVolume(config.params);
+            const volumeElement = document.getElementById(shapeType + '-volume');
+            
+            if (volumeElement) {
+                volumeElement.textContent = volume.toFixed(2);
+            }
+        }
+
+        // 选中几何体
+        function selectShape(shapeType) {
+            viewState.selectedShape = shapeType;
+
+            // 移除所有面板的 active 状态
+            document.querySelectorAll('.shape-section').forEach(section => {
+                section.classList.remove('active');
+            });
+
+            // 为选中的面板添加 active 状态
+            const sectionId = shapeType + '-section';
+            const section = document.getElementById(sectionId);
+            if (section) {
+                section.classList.add('active');
+            }
+
+            // 如果是单物体模式，更新几何体显示
+            if (viewState.mode === 'single') {
+                updateGeometryPositions();
+            }
+        }
+
+        // 平滑动画相机到目标位置
+        function animateCameraToPosition(targetPosition, targetLookAt) {
+            // 如果没有控制器，直接设置相机位置
+            if (!controls) {
+                camera.position.copy(targetPosition);
+                camera.lookAt(targetLookAt);
+                return;
+            }
+
+            const startPosition = camera.position.clone();
+            const startTarget = controls.target.clone();
+
+            const duration = 600;
+            const startTime = Date.now();
+
+            function animateCamera() {
+                const elapsed = Date.now() - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+
+                camera.position.lerpVectors(startPosition, targetPosition, easeProgress);
+                controls.target.lerpVectors(startTarget, targetLookAt, easeProgress);
+                controls.update();
+
+                if (progress < 1) {
+                    requestAnimationFrame(animateCamera);
+                }
+            }
+
+            animateCamera();
+        }
+
+        // 场景点击事件
+        function onSceneClick(event) {
+            const rect = renderer.domElement.getBoundingClientRect();
+            mouse.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            
+            // 获取所有可见的mesh
+            const visibleMeshes = [];
+            Object.keys(viewState.meshes).forEach(shapeType => {
+                const mesh = viewState.meshes[shapeType];
+                if (mesh.visible) {
+                    visibleMeshes.push(mesh);
+                }
+            });
+
+            const intersects = raycaster.intersectObjects(visibleMeshes);
+
+            if (intersects.length > 0) {
+                const clickedMesh = intersects[0].object;
+                const shapeType = clickedMesh.userData.type;
+                
+                if (viewState.mode === 'single') {
+                    selectShape(shapeType);
+                } else {
+                    // 对比模式下，聚焦到点击的几何体
+                    animateCameraToPosition(
+                        new THREE.Vector3(
+                            clickedMesh.position.x,
+                            10,
+                            clickedMesh.position.z + 15
+                        ),
+                        clickedMesh.position.clone()
+                    );
+                }
+            }
+        }
+
+        // 窗口大小调整
+        function onWindowResize() {
+            const canvas = document.getElementById('canvas');
+            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+        }
+
+        // 动画循环
+        function animate() {
+            requestAnimationFrame(animate);
+
+            // 让可见的几何体缓慢旋转
+            Object.keys(viewState.meshes).forEach(shapeType => {
+                const mesh = viewState.meshes[shapeType];
+                if (mesh.visible) {
+                    // 根据几何体类型设置不同的旋转速度
+                    let speed = 0.004;
+                    switch (shapeType) {
+                        case 'cube': speed = 0.005; break;
+                        case 'sphere': speed = 0.003; break;
+                        case 'torus': speed = 0.006; break;
+                    }
+                    mesh.rotation.y += speed;
+                }
+            });
+
+            // 只有当控制器存在时才更新
+            if (controls) {
+                controls.update();
+            }
+            renderer.render(scene, camera);
+        }
+
+        // 初始化应用
+        init();
+    </script>
+</body>
+</html>
